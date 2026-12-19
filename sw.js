@@ -1,6 +1,6 @@
 // Guarda o app no celular para abrir mesmo sem internet.
-const CACHE = "enxoval-sofia-v2";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"];
+const CACHE = "enxoval-sofia-v3";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-lilas-192.png", "icon-lilas-512.png", "icon-lilas-maskable.png", "apple-touch-icon-lilas.png"];
 const CACHEABLE = [self.location.origin, "https://www.gstatic.com", "https://fonts.googleapis.com", "https://fonts.gstatic.com"];
 
 self.addEventListener("install", e => {
