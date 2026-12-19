@@ -1,5 +1,5 @@
 // Guarda o app no celular para abrir mesmo sem internet.
-const CACHE = "enxoval-sofia-v1";
+const CACHE = "enxoval-sofia-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"];
 const CACHEABLE = [self.location.origin, "https://www.gstatic.com", "https://fonts.googleapis.com", "https://fonts.gstatic.com"];
 
@@ -17,9 +17,15 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (!CACHEABLE.includes(url.origin)) return; // Firestore e login vão direto para a rede
   if (url.origin === self.location.origin && url.pathname.startsWith("/__/")) return;
-  // Mostra o que está guardado na hora e atualiza em segundo plano
+  // Arquivos do próprio app: busca a versão nova na internet; sem internet, usa a guardada
+  if (url.origin === self.location.origin) {
+    e.respondWith(caches.open(CACHE).then(c => fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; })
+      .catch(() => c.match(req, { ignoreSearch: true }).then(hit => hit || c.match("index.html")))));
+    return;
+  }
+  // Bibliotecas e fontes: usa a guardada na hora e atualiza em segundo plano
   e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(req, { ignoreSearch: url.origin === self.location.origin });
+    const hit = await c.match(req);
     const net = fetch(req).then(r => { if (r.ok || r.type === "opaque") c.put(req, r.clone()); return r; }).catch(() => hit);
     return hit || net;
   }));

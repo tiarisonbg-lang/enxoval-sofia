@@ -73,6 +73,21 @@ h1{font:800 30px/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 12px}
 .gate p{color:var(--mute)}
 .btn{display:inline-block;margin-top:12px;background:var(--need);color:#fff;border:none;border-radius:24px;padding:14px 24px;font:inherit;font-weight:700;cursor:pointer}
 .err{color:var(--need);font-size:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.top h1{margin:0}
+.addbtn{flex:none;background:var(--need);color:#fff;border:none;border-radius:22px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.tag.new{background:var(--okbg);color:var(--ok)}
+.del{background:none;border:none;padding:0;color:var(--need);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+dialog{border:none;border-radius:18px;padding:0;width:min(92vw,440px);background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{padding:20px}
+dialog h2{font:800 22px/1.2 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 14px}
+dialog label{display:block;font-size:13px;color:var(--mute);margin-bottom:12px}
+dialog input,dialog select{display:block;width:100%;margin-top:4px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+dialog .acts .btn{margin:0}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:24px;padding:12px 20px;font:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -86,10 +101,10 @@ h1{font:800 30px/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 12px}
 </div>
 
 <main id="app" hidden>
-<h1>Enxoval da Sofia</h1>
+<header class="top"><h1>Enxoval da Sofia</h1><button class="addbtn" id="addbtn" aria-label="Adicionar item">+ Item</button></header>
 <div class="sync" id="sync">Sincronizado</div>
 <section class="count" id="count" aria-live="polite"></section>
-<p class="sub">Toque em + a cada compra. Tudo o que um marca aparece na hora no celular do outro. Os valores usam o preço médio pesquisado em dezembro de 2026.</p>
+<p class="sub">Toque em + a cada compra. Faltou algo? Use o botão <b>+ Item</b> lá em cima. Tudo o que um marca aparece na hora no celular do outro. Os valores usam o preço médio pesquisado em dezembro de 2026.</p>
 <section class="hero">
 <div class="pct" id="pct">0%</div>
 <div class="bar"><i id="fill"></i></div>
@@ -104,10 +119,26 @@ h1{font:800 30px/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 12px}
 </div>
 </main>
 
+<dialog id="add" aria-labelledby="addt">
+ <form id="addform" novalidate>
+  <h2 id="addt">Adicionar item</h2>
+  <label>Grupo<select id="acat"></select></label>
+  <label id="anewcat" hidden>Nome do novo grupo<input id="anewcatin" maxlength="40" placeholder="Ex.: Brinquedos" autocomplete="off"></label>
+  <label>Nome do item<input id="aname" maxlength="80" placeholder="Ex.: Mordedor" autocomplete="off" enterkeyhint="next"></label>
+  <div class="two">
+   <label>Meta (quantos quero)<input id="agoal" type="number" inputmode="numeric" min="1" value="1"></label>
+   <label>Já tenho<input id="astart" type="number" inputmode="numeric" min="0" value="0"></label>
+  </div>
+  <label>Preço de cada um (opcional)<input id="aprice" inputmode="decimal" placeholder="Ex.: 35,90" autocomplete="off"></label>
+  <p class="err" id="aerr" role="alert"></p>
+  <div class="acts"><button type="button" class="ghost" id="acancel">Cancelar</button><button type="submit" class="btn">Adicionar</button></div>
+ </form>
+</dialog>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, updateDoc, increment, FieldPath } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, updateDoc, increment, FieldPath, deleteField } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCll4qek6ssKFPPcmte8p_BtVqOI5CAoOg",
@@ -234,7 +265,6 @@ const P={"Fralda RN (só por precaução)":1.4,"Fralda P":1.25,"Fralda M":1.2,"F
 "Almofada de amamentação":150,"Bomba de leite / coletor":550,"Escovinha e esterilizador de mamadeira":200,"Absorvente de seio":40,"Pomada de lanolina":80,"Sutiã de amamentação":70,"Saquinhos para armazenar leite":45,
 "Lençol capa para carrinho":35,"Bolsa tipo sacola para bebê":200,"Trocador portátil":40,"Capa de chuva / mosquiteiro para carrinho":70,
 "Bolsa de maternidade":250,"Camisola com abertura na frente (mãe)":70,"Absorvente pós-parto (pacotes)":25};
-const pr=i=>P[D[i][1]]||0;
 const IC=[[/camisola/,"👗"],[/fralda de pano|paninho/,"🧷"],[/fralda/,"🧷"],[/conforto/,"🚗"],[/capa de chuva|mosquiteiro/,"🌧️"],[/carrinho/,"🚼"],[/ber[çc]o|mois[eé]s/,"🛏️"],[/len[çc]ol|cueiro/,"🧺"],[/protetor de colch/,"🛏️"],[/trocador/,"🔄"],[/banheira|toalha/,"🛁"],[/sling/,"🤱"],[/cadeira musical/,"🎵"],[/b[aá]b[aá] eletr/,"📹"],[/alexa/,"🔊"],[/sugador|aspirador/,"👃"],[/mamadeira|chupeta/,"🍼"],[/babador/,"🥄"],[/lanolina|pomada|creme|hidratante|shampoo|sabonete/,"🧴"],[/bolsa t[eé]rmica/,"♨️"],[/bolsa|sacola/,"👜"],[/body|camiseta/,"👕"],[/cal[çc]a/,"👖"],[/macac[aã]o/,"🧸"],[/blusa|casaco|casaquinho/,"🧥"],[/vestido/,"👗"],[/short|camisa/,"🩳"],[/meia/,"🧦"],[/gorro/,"🧢"],[/luva/,"🧤"],[/sapatinho/,"👟"],[/manta/,"🧶"],[/pijama/,"🌙"],[/cabide/,"🪝"],[/poltrona/,"🪑"],[/umidificador|soro/,"💧"],[/luz noturna/,"💡"],[/len[çc]os/,"🧻"],[/algod[aã]o|almofada/,"☁️"],[/esterilizador/,"🫧"],[/escova|pente/,"🪮"],[/tesoura/,"✂️"],[/lixo/,"🗑️"],[/[aá]lcool/,"🧪"],[/term[oô]metro/,"🌡️"],[/bomba/,"🤱"],[/absorvente/,"🩹"],[/suti[aã]/,"👙"],[/saquinhos/,"🛍️"]];
 const ic=n=>{const s=n.toLowerCase();for(const [r,e] of IC)if(r.test(s))return e;return "🎀"};
 const SQ={"Alexa":"Echo Dot Alexa","Sling":"sling porta bebê wrap","Berço":"berço americano bebê","Trocador":"trocador de cômoda bebê"};
@@ -244,37 +274,52 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 
 function countdown(){const DUM=new Date(2026,6,1),DPP=new Date(2027,3,7),t=new Date(),hoje=new Date(t.getFullYear(),t.getMonth(),t.getDate()),K=864e5;const falta=Math.round((DPP-hoje)/K),ig=Math.max(0,Math.round((hoje-DUM)/K));const sem=Math.floor(ig/7),dd=ig%7,pg=Math.min(100,ig/280*100);let h;if(falta>0){h=`<div class="cn">${falta}<span>${falta===1?"dia":"dias"} para a Sofia chegar</span></div><p>Faltam <b>${Math.floor(falta/7)} semanas e ${falta%7} ${falta%7===1?"dia":"dias"}</b> para a data prevista, <b>07/04/2027</b>.</p>`}else if(falta===0){h=`<div class="cn">Hoje<span>é a data prevista da Sofia!</span></div>`}else{h=`<div class="cn">${-falta}<span>${-falta===1?"dia":"dias"} depois da data prevista</span></div><p>Data prevista: <b>07/04/2027</b>.</p>`}h+=`<div class="gb" role="img" aria-label="${Math.round(pg)}% da gestação"><i style="width:${pg}%"></i></div><p>Hoje: <b>${sem} semanas e ${dd} ${dd===1?"dia":"dias"}</b> de gestação (contando desde 01/07/2026).</p>`;$("count").innerHTML=h}
 
-const defaults=()=>Object.fromEntries(D.map(d=>[d[1],d[3]]));
-let have=D.map(d=>d[3]);
+// Lista viva: itens fixos (D) + itens adicionados pelo casal (guardados no Firebase)
+// cada item: {key, cat, name, goal, start, step, sug, price, id}
+const BASE=D.map(d=>({key:d[1],cat:d[0],name:d[1],goal:d[2],start:d[3],step:d[4]||1,sug:!!d[5],price:P[d[1]]||0,id:null}));
+let L=BASE.slice();
+let custom={};
+let haveMap={};
+let have=L.map(it=>it.start);
 let filter="falta";
 const shut=new Set();
-const cats=[...new Set(D.map(d=>d[0]))];
-const isDone=i=>have[i]>=D[i][2];
+let cats=[...new Set(L.map(it=>it.cat))];
+const pr=i=>L[i].price;
+const isDone=i=>have[i]>=L[i].goal;
+const defaults=()=>Object.fromEntries(L.map(it=>[it.key,it.start]));
+
+function rebuild(){
+ const extra=Object.entries(custom).filter(([id,c])=>c&&c.name&&c.cat).sort((a,b)=>(a[1].t||0)-(b[1].t||0)).map(([id,c])=>({
+  key:"c:"+id,cat:String(c.cat),name:String(c.name),goal:Math.max(1,Number(c.goal)||1),start:Math.max(0,Number(c.start)||0),step:1,sug:false,price:Math.max(0,Number(c.price)||0),id}));
+ L=BASE.concat(extra);
+ cats=[...new Set(L.map(it=>it.cat))];
+ have=L.map(it=>{const v=Number(haveMap[it.key]);return Number.isFinite(v)&&it.key in haveMap?Math.max(0,v):it.start});
+}
 
 document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.c){if(d.open)shut.delete(d.dataset.c);else shut.add(d.dataset.c)}},true);
 
 function render(){
- const total=D.length,done=D.filter((_,i)=>isDone(i)).length;
+ const total=L.length,done=L.filter((_,i)=>isDone(i)).length;
  const p=Math.round(done/total*100);
  $("pct").textContent=p+"%";$("fill").style.width=p+"%";
- const sug=D.filter((d,i)=>d[5]&&!isDone(i)).length;
+ const sug=L.filter((it,i)=>it.sug&&!isDone(i)).length;
  $("stats").innerHTML=`<span><b>${done}</b> de ${total} itens completos</span><span>·</span><span><b>${total-done}</b> faltam</span><span>·</span><span><b>${sug}</b> sugestões ainda abertas</span>`;
  let sp=0,rem=0,plan=0,ssp=0,srem=0;
- D.forEach((d,i)=>{const p=pr(i);if(d[5]){ssp+=have[i]*p;srem+=Math.max(0,d[2]-have[i])*p;return}sp+=have[i]*p;rem+=Math.max(0,d[2]-have[i])*p;plan+=Math.max(d[2],have[i])*p});
+ L.forEach((it,i)=>{const p=pr(i);if(it.sug){ssp+=have[i]*p;srem+=Math.max(0,it.goal-have[i])*p;return}sp+=have[i]*p;rem+=Math.max(0,it.goal-have[i])*p;plan+=Math.max(it.goal,have[i])*p});
  $("money").innerHTML=`<div class="g"><small>Gasto até agora</small><b>${R(sp)}</b></div><div class="f"><small>Ainda falta</small><b>${R(rem)}</b></div><div><small>Total do enxoval</small><b>${R(plan)}</b></div><p class="sugl"><b>Sugestões</b> (fora dos valores acima): ${R(srem)} se comprar todas · ${R(ssp)} já comprado</p>`;
  const fs=[["falta","Faltam"],["feito","Já tenho"],["sug","Sugestões"],["todos","Todos"]];
  $("chips").innerHTML=fs.map(f=>`<button data-f="${f[0]}" aria-pressed="${filter===f[0]}">${f[1]}</button>`).join("")+`<button data-all="1">${cats.every(c=>shut.has(c))?"Abrir tudo":"Recolher tudo"}</button>`;
  let h="";
  cats.forEach(c=>{
-  const idx=D.map((d,i)=>i).filter(i=>D[i][0]===c);
-  const show=idx.filter(i=>filter==="todos"||(filter==="falta"&&!isDone(i))||(filter==="feito"&&isDone(i))||(filter==="sug"&&D[i][5]));
+  const idx=L.map((_,i)=>i).filter(i=>L[i].cat===c);
+  const show=idx.filter(i=>filter==="todos"||(filter==="falta"&&!isDone(i))||(filter==="feito"&&isDone(i))||(filter==="sug"&&L[i].sug));
   if(!show.length)return;
   const dn=idx.filter(isDone).length;
-  const cr=idx.reduce((s,i)=>s+(D[i][5]?0:Math.max(0,D[i][2]-have[i])*pr(i)),0);
-  h+=`<details class="cat" data-c="${c}" ${shut.has(c)?"":"open"}><summary><span>${c}</span><span class="r"><small>${dn}/${idx.length}${cr>0?" · "+R(cr):""}</small><i class="chev"></i></span></summary>`;
+  const cr=idx.reduce((s,i)=>s+(L[i].sug?0:Math.max(0,L[i].goal-have[i])*pr(i)),0);
+  h+=`<details class="cat" data-c="${esc(c)}" ${shut.has(c)?"":"open"}><summary><span>${esc(c)}</span><span class="r"><small>${dn}/${idx.length}${cr>0?" · "+R(cr):""}</small><i class="chev"></i></span></summary>`;
   show.forEach(i=>{
-   const d=D[i],extra=have[i]>d[2]?` · ${have[i]-d[2]} a mais`:"";
-   h+=`<div class="row ${isDone(i)?"done":""}"><div class="nm"><span><i class="ic">${ic(d[1])}</i>${d[1]}${d[5]?'<b class="tag">sugestão</b>':""}</span><em>meta ${d[2]}${extra}${pr(i)?" · "+U(pr(i))+(d[2]>1?" cada":""):""} · <a href="${fo(d[1])}" target="_blank" rel="noopener">ver foto</a></em></div><div class="st"><button data-i="${i}" data-d="-1" aria-label="Diminuir">−</button><output>${have[i]}/${d[2]}</output><button data-i="${i}" data-d="1" aria-label="Aumentar">+</button></div></div>`;
+   const it=L[i],extra=have[i]>it.goal?` · ${have[i]-it.goal} a mais`:"";
+   h+=`<div class="row ${isDone(i)?"done":""}"><div class="nm"><span><i class="ic">${ic(it.name)}</i>${esc(it.name)}${it.sug?'<b class="tag">sugestão</b>':""}${it.id?'<b class="tag new">novo</b>':""}</span><em>meta ${it.goal}${extra}${pr(i)?" · "+U(pr(i))+(it.goal>1?" cada":""):""} · <a href="${fo(it.name)}" target="_blank" rel="noopener">ver foto</a>${it.id?` · <button class="del" data-del="${esc(it.id)}">remover</button>`:""}</em></div><div class="st"><button data-i="${i}" data-d="-1" aria-label="Diminuir">−</button><output>${have[i]}/${it.goal}</output><button data-i="${i}" data-d="1" aria-label="Aumentar">+</button></div></div>`;
   });
   h+="</details>";
  });
@@ -287,18 +332,54 @@ document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;
  if(b.dataset.all){if(cats.every(c=>shut.has(c)))shut.clear();else cats.forEach(c=>shut.add(c));render();return}
  if(b.dataset.f){filter=b.dataset.f;render();return}
+ if(b.dataset.del){
+  const id=b.dataset.del,c=custom[id];if(!c)return;
+  if(!confirm(`Remover "${c.name}" da lista? Isso some nos dois celulares.`))return;
+  updateDoc(REF,new FieldPath("custom",id),deleteField(),new FieldPath("have","c:"+id),deleteField()).catch(showErr);return;
+ }
  if(b.dataset.i){
-  const i=+b.dataset.i,s=(D[i][4]||1)*(+b.dataset.d),name=D[i][1];
-  const next=have[i]+s;
+  const i=+b.dataset.i,it=L[i];if(!it)return;
+  const s=it.step*(+b.dataset.d),next=have[i]+s;
   // increment() junta compras feitas ao mesmo tempo nos dois celulares sem perder nenhuma
-  const p=next>=0?updateDoc(REF,new FieldPath("have",name),increment(s)):updateDoc(REF,new FieldPath("have",name),0);
+  const fp=new FieldPath("have",it.key);
+  const p=(next>=0&&it.key in haveMap)?updateDoc(REF,fp,increment(s)):updateDoc(REF,fp,Math.max(0,next));
   p.catch(showErr);
  }
 });
 
+// ---- Adicionar item ----
+const NEWCAT="__novo__";
+const dlg=$("add");
+$("addbtn").onclick=()=>{
+ const f=$("addform");f.reset();$("aerr").textContent="";
+ $("acat").innerHTML=cats.map(c=>`<option>${esc(c)}</option>`).join("")+`<option value="${NEWCAT}">➕ Criar novo grupo…</option>`;
+ $("anewcat").hidden=true;
+ dlg.showModal();setTimeout(()=>$("aname").focus(),50);
+};
+$("acat").onchange=()=>{const n=$("acat").value===NEWCAT;$("anewcat").hidden=!n;if(n)$("anewcatin").focus()};
+$("acancel").onclick=()=>dlg.close();
+dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
+$("addform").onsubmit=e=>{
+ e.preventDefault();
+ const name=$("aname").value.trim().replace(/\s+/g," ").slice(0,80);
+ let cat=$("acat").value;if(cat===NEWCAT)cat=$("anewcatin").value.trim().replace(/\s+/g," ").slice(0,40);
+ const goal=Math.max(1,Math.floor(Number($("agoal").value)||1));
+ const start=Math.max(0,Math.floor(Number($("astart").value)||0));
+ const price=Math.max(0,Number(String($("aprice").value).replace(/\./g,"").replace(",","."))||0);
+ if(!name){$("aerr").textContent="Escreva o nome do item.";return}
+ if(!cat){$("aerr").textContent="Escreva o nome do novo grupo.";return}
+ if(L.some(it=>it.cat===cat&&it.name.toLowerCase()===name.toLowerCase())){$("aerr").textContent="Esse item já existe nesse grupo.";return}
+ const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ updateDoc(REF,new FieldPath("custom",id),{name,cat,goal,start,price,t:Date.now()},new FieldPath("have","c:"+id),start).catch(showErr);
+ shut.delete(cat);
+ if(filter==="sug"||(filter==="feito"&&start<goal)||(filter==="falta"&&start>=goal))filter="todos";
+ dlg.close();
+ setTimeout(()=>{const el=[...document.querySelectorAll("details.cat")].find(d=>d.dataset.c===cat);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},300);
+};
+
 let armed=false;
 $("reset").onclick=()=>{if(!armed){armed=true;$("reset").textContent="Toque de novo para confirmar";setTimeout(()=>{armed=false;$("reset").textContent="Voltar ao ponto inicial"},4000);return}
- armed=false;$("reset").textContent="Voltar ao ponto inicial";setDoc(REF,{have:defaults()}).catch(showErr)};
+ armed=false;$("reset").textContent="Voltar ao ponto inicial";updateDoc(REF,"have",defaults()).catch(showErr)};
 $("logout").onclick=()=>signOut(auth);
 
 $("login").onclick=async()=>{
@@ -320,8 +401,9 @@ onAuthStateChanged(auth,user=>{
    if(!snap.metadata.fromCache)setDoc(REF,{have:defaults()}).catch(showErr);
    return;
   }
-  const h=(snap.data()||{}).have||{};
-  have=D.map(d=>{const v=Number(h[d[1]]);return Number.isFinite(v)&&d[1] in h?Math.max(0,v):d[3]});
+  const data=snap.data()||{};
+  haveMap=data.have||{};custom=data.custom||{};
+  rebuild();
   const s=$("sync");
   if(snap.metadata.hasPendingWrites||snap.metadata.fromCache){s.className="sync off";s.textContent=navigator.onLine?"Sincronizando…":"Sem internet. Salvo no celular, sincroniza quando voltar"}
   else{s.className="sync";s.textContent="Sincronizado"}
